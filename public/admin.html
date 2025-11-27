@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoffeeTech - Painel Admin</title>
+    
+    <style>
+        /* CSS Combinado (style.css + admin.css) */
+        body { font-family: sans-serif; margin: 0; background: #f4f4f9; color: #333; }
+        header { background: #6f4e37; color: white; padding: 2rem 0; text-align: center; }
+        .container { max-width: 800px; margin: 0 auto; padding: 0 20px; }
+        .hero { background: white; padding: 2rem; margin: 2rem 0; border-radius: 8px; text-align: center; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1); }
+        .hero h2 { color: #6f4e37; }
+        footer { text-align: center; padding: 1rem; color: #777; font-size: 0.9rem; }
+        .list-section { margin-top: 3rem; background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1); }
+        #subscriberForm input { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        #subscriberForm button { background-color: #6f4e37; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 1rem; width: 100%; }
+        #subscriberForm button:hover { background-color: #5a3c26; }
+        #subscriberTable { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        #subscriberTable th, #subscriberTable td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        #subscriberTable th { background-color: #f4f4f9; color: #333; }
+        .remove-btn { background-color: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
+        .remove-btn:hover { background-color: #c82333; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>Painel de Controle CoffeeTech ☕</h1>
+            <p>Gerencie seus usuários.</p>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <h2>Novo Usuário (Teste 1 & 3)</h2>
+            <form id="subscriberForm">
+                <input type="text" id="name" placeholder="Nome" required>
+                <input type="email" id="email" placeholder="Email" required>
+                <button type="submit">Cadastrar Usuário</button>
+            </form>
+        </section>
+
+        <section class="list-section">
+            <h2>Lista de Usuários (Teste 2 & 4)</h2>
+            <table id="subscriberTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome</th>
+                        <th>Email</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    </tbody>
+            </table>
+            <p id="loadingMessage" style="text-align: center; margin-top: 20px;">Carregando...</p>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 CoffeeTech. Backend Corrigido!</p>
+    </footer>
+
+    <script>
+        const form = document.getElementById('subscriberForm');
+        const tableBody = document.querySelector('#subscriberTable tbody');
+        const loadingMessage = document.getElementById('loadingMessage');
+
+        // Função para carregar e exibir a lista de usuários (READ)
+        const loadSubscribers = async () => {
+            tableBody.innerHTML = '';
+            loadingMessage.style.display = 'block';
+            try {
+                const response = await fetch('/api/subscribers');
+                const subscribers = await response.json();
+                
+                loadingMessage.style.display = 'none';
+
+                if (subscribers.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="4">Nenhum usuário cadastrado.</td></tr>';
+                    return;
+                }
+
+                subscribers.forEach(sub => {
+                    const row = tableBody.insertRow();
+                    row.innerHTML = `
+                        <td>${sub.id}</td>
+                        <td>${sub.name}</td>
+                        <td>${sub.email}</td>
+                        <td><button class="remove-btn" data-id="${sub.id}">Remover</button></td>
+                    `;
+                });
+            } catch (error) {
+                loadingMessage.innerText = 'Erro ao carregar usuários.';
+                console.error('Erro ao carregar:', error);
+            }
+        };
+
+        // Função para cadastrar novo usuário (CREATE)
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+
+            try {
+                const response = await fetch('/api/subscribers', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email })
+                });
+
+                if (response.ok) {
+                    alert('Usuário cadastrado com sucesso!');
+                    form.reset();
+                    loadSubscribers(); 
+                } else {
+                    alert('Falha ao cadastrar. Verifique o servidor.');
+                }
+            } catch (error) {
+                console.error('Erro de cadastro:', error);
+            }
+        });
+
+        // Função para remover usuário (DELETE)
+        tableBody.addEventListener('click', async (e) => {
+            if (e.target.classList.contains('remove-btn')) {
+                const id = e.target.getAttribute('data-id');
+                if (confirm(`Tem certeza que deseja remover o usuário ID ${id}?`)) {
+                    try {
+                        const response = await fetch(`/api/subscribers/${id}`, {
+                            method: 'DELETE'
+                        });
+
+                        if (response.ok) {
+                            alert('Usuário removido com sucesso!');
+                            loadSubscribers(); 
+                        } else {
+                            alert('Falha ao remover. Verifique o servidor.');
+                        }
+                    } catch (error) {
+                        console.error('Erro de remoção:', error);
+                    }
+                }
+            }
+        });
+
+        // Inicializa a lista ao carregar a página
+        document.addEventListener('DOMContentLoaded', loadSubscribers);
+    </script>
+</body>
+</html>
